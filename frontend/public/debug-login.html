@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Debug Login Form</title>
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Open Sans', 'Helvetica Neue', sans-serif;
+      max-width: 600px;
+      margin: 0 auto;
+      padding: 20px;
+    }
+    h1 {
+      color: #333;
+    }
+    form {
+      background-color: #f5f5f5;
+      padding: 20px;
+      border-radius: 8px;
+      margin-bottom: 20px;
+    }
+    .form-group {
+      margin-bottom: 15px;
+    }
+    label {
+      display: block;
+      margin-bottom: 5px;
+      font-weight: bold;
+    }
+    input {
+      width: 100%;
+      padding: 8px;
+      border: 1px solid #ddd;
+      border-radius: 4px;
+      box-sizing: border-box;
+    }
+    button {
+      background-color: #4CAF50;
+      color: white;
+      padding: 10px 15px;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+    button:hover {
+      background-color: #45a049;
+    }
+    .response {
+      background-color: #f0f8ff;
+      padding: 15px;
+      border-radius: 8px;
+      border-left: 5px solid #007bff;
+    }
+    .error {
+      background-color: #fff0f0;
+      border-left: 5px solid #ff0000;
+    }
+    pre {
+      white-space: pre-wrap;
+      overflow-x: auto;
+      background-color: #f8f8f8;
+      padding: 10px;
+      border-radius: 4px;
+    }
+  </style>
+</head>
+<body>
+  <h1>Debug Login Form</h1>
+  <p>Use this form to directly test the login API endpoint without going through the React app.</p>
+  
+  <form id="loginForm">
+    <div class="form-group">
+      <label for="username">Email/Username:</label>
+      <input type="text" id="username" name="username" required>
+    </div>
+    <div class="form-group">
+      <label for="password">Password:</label>
+      <input type="password" id="password" name="password" required>
+    </div>
+    <button type="submit">Login</button>
+  </form>
+  
+  <h2>API Response</h2>
+  <div id="responseContainer" class="response">
+    <p>Submit the form to see the API response</p>
+  </div>
+  
+  <h2>Registration Test</h2>
+  <form id="registerForm">
+    <div class="form-group">
+      <label for="reg-username">Username:</label>
+      <input type="text" id="reg-username" name="username" required>
+    </div>
+    <div class="form-group">
+      <label for="reg-email">Email:</label>
+      <input type="email" id="reg-email" name="email" required>
+    </div>
+    <div class="form-group">
+      <label for="reg-password">Password:</label>
+      <input type="password" id="reg-password" name="password" required>
+    </div>
+    <button type="submit">Register</button>
+  </form>
+
+  <div id="registerResponseContainer" class="response">
+    <p>Submit the registration form to see the API response</p>
+  </div>
+
+  <h2>Token Test</h2>
+  <form id="tokenTestForm">
+    <div class="form-group">
+      <label for="token">JWT Token:</label>
+      <input type="text" id="token" name="token" placeholder="Enter your JWT token" required>
+    </div>
+    <button type="submit">Test Token (GET /api/auth/me)</button>
+  </form>
+
+  <div id="tokenResponseContainer" class="response">
+    <p>Submit the token to test it</p>
+  </div>
+
+  <script>
+    // API base URL - change to match your backend
+    const API_URL = 'http://localhost:8000/api';
+
+    // Login form submission
+    document.getElementById('loginForm').addEventListener('submit', async function(e) {
+      e.preventDefault();
+      const username = document.getElementById('username').value;
+      const password = document.getElementById('password').value;
+      const responseContainer = document.getElementById('responseContainer');
+      
+      responseContainer.innerHTML = '<p>Sending request...</p>';
+      
+      try {
+        // Create form data for login (OAuth2 expects form data)
+        const formData = new FormData();
+        formData.append('username', username);
+        formData.append('password', password);
+        
+        // Make the request
+        const response = await fetch(`${API_URL}/auth/login`, {
+          method: 'POST',
+          body: formData
+        });
+        
+        const data = await response.json();
+        
+        if (response.ok) {
+          // Success response
+          responseContainer.className = 'response';
+          responseContainer.innerHTML = `
+            <h3>Success! Status: ${response.status}</h3>
+            <p>Token received. You can use this for authenticated requests:</p>
+            <pre>${JSON.stringify(data, null, 2)}</pre>
+            <button id="saveTokenBtn">Save Token to localStorage</button>
+          `;
+          
+          // Add event listener to save token button
+          document.getElementById('saveTokenBtn').addEventListener('click', function() {
+            localStorage.setItem('auth_token', data.access_token);
+            alert('Token saved to localStorage!');
+          });
+        } else {
+          // Error response
+          responseContainer.className = 'response error';
+          responseContainer.innerHTML = `
+            <h3>Error! Status: ${response.status}</h3>
+            <pre>${JSON.stringify(data, null, 2)}</pre>
+          `;
+        }
+      } catch (error) {
+        // Network or parsing error
+        responseContainer.className = 'response error';
+        responseContainer.innerHTML = `
+          <h3>Request Failed</h3>
+          <p>${error.message}</p>
+        `;
+      }
+    });
+    
+    // Registration form submission
+    document.getElementById('registerForm').addEventListener('submit', async function(e) {
+      e.preventDefault();
+      const username = document.getElementById('reg-username').value;
+      const email = document.getElementById('reg-email').value;
+      const password = document.getElementById('reg-password').value;
+      const responseContainer = document.getElementById('registerResponseContainer');
+      
+      responseContainer.innerHTML = '<p>Sending registration request...</p>';
+      
+      try {
+        const response = await fetch(`${API_URL}/auth/register`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({
+            username,
+            email,
+            password
+          })
+        });
+        
+        const data = await response.json();
+        
+        if (response.ok) {
+          // Success response
+          responseContainer.className = 'response';
+          responseContainer.innerHTML = `
+            <h3>Registration Successful! Status: ${response.status}</h3>
+            <pre>${JSON.stringify(data, null, 2)}</pre>
+            <p>You can now try to login with these credentials.</p>
+          `;
+        } else {
+          // Error response
+          responseContainer.className = 'response error';
+          responseContainer.innerHTML = `
+            <h3>Registration Error! Status: ${response.status}</h3>
+            <pre>${JSON.stringify(data, null, 2)}</pre>
+          `;
+        }
+      } catch (error) {
+        // Network or parsing error
+        responseContainer.className = 'response error';
+        responseContainer.innerHTML = `
+          <h3>Registration Request Failed</h3>
+          <p>${error.message}</p>
+        `;
+      }
+    });
+    
+    // Token test form submission
+    document.getElementById('tokenTestForm').addEventListener('submit', async function(e) {
+      e.preventDefault();
+      const token = document.getElementById('token').value;
+      const responseContainer = document.getElementById('tokenResponseContainer');
+      
+      responseContainer.innerHTML = '<p>Testing token...</p>';
+      
+      try {
+        const response = await fetch(`${API_URL}/auth/me`, {
+          method: 'GET',
+          headers: {
+            'Authorization': `Bearer ${token}`
+          }
+        });
+        
+        const data = await response.json();
+        
+        if (response.ok) {
+          // Success response
+          responseContainer.className = 'response';
+          responseContainer.innerHTML = `
+            <h3>Token Valid! Status: ${response.status}</h3>
+            <p>User data retrieved:</p>
+            <pre>${JSON.stringify(data, null, 2)}</pre>
+          `;
+        } else {
+          // Error response
+          responseContainer.className = 'response error';
+          responseContainer.innerHTML = `
+            <h3>Token Invalid! Status: ${response.status}</h3>
+            <pre>${JSON.stringify(data, null, 2)}</pre>
+          `;
+        }
+      } catch (error) {
+        // Network or parsing error
+        responseContainer.className = 'response error';
+        responseContainer.innerHTML = `
+          <h3>Token Test Failed</h3>
+          <p>${error.message}</p>
+        `;
+      }
+    });
+
+    // Load token from localStorage if available
+    document.addEventListener('DOMContentLoaded', function() {
+      const token = localStorage.getItem('auth_token');
+      if (token) {
+        document.getElementById('token').value = token;
+      }
+    });
+  </script>
+</body>
+</html>
